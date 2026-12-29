@@ -3,3 +3,4 @@ __pycache__/
 creditcard.csv
 *.pkl
 !scaler.pkl
+fraud-detection/
