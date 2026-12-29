@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FraudShield: transaction review console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F5F8;--card:#fff;--ink:#101B30;--mute:#5B6678;--rule:#D6DCE5;--signal:#C2321F;--amber:#B7791F;--ok:#1F7A5C;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--serif:"Source Serif 4",Georgia,serif}
+@media(prefers-color-scheme:dark){:root{--paper:#0E1524;--card:#16203A;--ink:#E7ECF5;--mute:#9AA6BC;--rule:#2A3654;--signal:#F0715F;--amber:#E3B04B;--ok:#4FC39A}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+header{background:var(--ink);color:var(--paper);padding:0 28px;display:flex;align-items:center;gap:32px;height:58px}
+@media(prefers-color-scheme:dark){header{background:#070C17;color:#E7ECF5}}
+.brand{font:600 22px var(--serif);letter-spacing:.2px}
+nav{display:flex;gap:4px;height:100%}
+nav button{background:none;border:0;color:inherit;opacity:.65;font:500 14px var(--sans);padding:0 16px;cursor:pointer;border-bottom:3px solid transparent}
+nav button:hover{opacity:1}nav button.on{opacity:1;border-color:var(--signal)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.bar{background:var(--card);border-bottom:1px solid var(--rule);padding:12px 28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.bar label{font-weight:600}.bar input{width:260px;accent-color:var(--signal)}.bar .hint{color:var(--mute);font-size:13px}
+.tv{font:600 18px var(--serif);min-width:48px}
+main{max-width:1240px;margin:0 auto;padding:24px 28px 60px}
+.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:6px}
+.ph{padding:14px 18px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ph h2{margin:0;font:600 18px var(--serif)}
+.chips{display:flex;gap:6px}.chip{border:1px solid var(--rule);background:none;color:var(--ink);border-radius:99px;padding:3px 12px;font:13px var(--sans);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#queue{max-height:640px;overflow:auto}
+.row{display:grid;grid-template-columns:20px 1fr 90px 52px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:10px 18px;color:inherit;font:14px var(--sans);cursor:pointer}
+.row:hover{background:var(--paper)}.row.sel{background:var(--paper);box-shadow:inset 3px 0 0 var(--signal)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.dot.high{background:var(--signal)}.dot.medium{background:var(--amber)}
+.mini{height:6px;background:var(--rule);border-radius:3px;overflow:hidden}.mini i{display:block;height:100%;background:var(--ink)}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.case{padding:24px}.top{display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:center}
+.gauge{width:100%}.gauge text{fill:var(--ink)}
+.verdict{font:600 24px/1.25 var(--serif);margin:0 0 6px}.verdict.high{color:var(--signal)}.verdict.medium{color:var(--amber)}.verdict.low{color:var(--ok)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin:22px 0}
+.facts div{background:var(--card);padding:12px 14px}.facts small{display:block;color:var(--mute);font-size:12.5px}.facts b{font:600 19px var(--serif)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 14px;border-bottom:1px solid var(--rule);text-align:left}
+th{color:var(--mute);font-weight:500;font-size:13px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.drop{margin:24px;border:2px dashed var(--rule);border-radius:6px;padding:36px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--signal);color:var(--ink)}
+.btn{background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:8px 16px;font:500 14px var(--sans);cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--rule)}
+.err{margin:24px;padding:14px 18px;border-left:4px solid var(--signal);background:var(--paper)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border-bottom:1px solid var(--rule)}.kpis div{background:var(--card);padding:14px 18px}
+.kpis small{color:var(--mute);display:block;font-size:12.5px}.kpis b{font:600 22px var(--serif)}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}.figs img{width:100%;border:1px solid var(--rule);border-radius:6px;background:#fff}
+.prose{max-width:70ch;padding:6px 24px 24px}.prose h3{font:600 18px var(--serif);margin:22px 0 6px}
+@media(max-width:900px){.grid,.top,.figs{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}header{gap:14px;padding:0 14px;overflow-x:auto}main,.bar{padding-left:14px;padding-right:14px}}
+@media(prefers-reduced-motion:no-preference){.arc{transition:stroke-dashoffset .5s ease}}
+</style>
+</head>
+<body>
+<header><div class="brand">FraudShield</div>
+<nav id="nav"><button data-p="screen" class="on">Review queue</button><button data-p="batch">Screen a file</button><button data-p="models" id="navm" hidden>Model results</button><button data-p="about">Method</button></nav><div style="margin-left:auto;display:flex;gap:12px;align-items:center;font-size:13px"><span id="who"></span><button class="btn ghost" style="color:inherit;border-color:rgba(255,255,255,.35)" id="out">Sign out</button></div></header>
+<div class="bar"><label for="thr">Decision threshold</label><input id="thr" type="range" min="5" max="95" step="5" value="50"><span class="tv" id="tv">0.50</span>
+<span class="hint">Lower it to catch more fraud. Raise it to cut false alarms.</span></div>
+<main>
+<section class="page on" id="screen"><div class="grid">
+ <div class="panel"><div class="ph"><h2>Transactions</h2><div class="chips" id="chips"><button class="chip on" data-f="all">All</button><button class="chip" data-f="flag">Flagged</button><button class="chip" data-f="fraud">Actual fraud</button></div></div><div id="queue"></div></div>
+ <div class="panel case" id="case"></div></div></section>
+<section class="page" id="batch"><div class="panel"><div class="ph"><h2>Screen a file of transactions</h2><span><button class="btn ghost" id="dl" hidden>Download flagged as CSV</button> <button class="btn ghost" id="pdf" hidden>Print PDF report</button></span></div>
+ <div class="drop" id="drop" tabindex="0">Drop a CSV here, or click to choose one.<br><small>Columns needed: Time, V1 to V28, Amount. An optional Class column (0 or 1) adds accuracy figures.</small></div>
+ <input type="file" id="file" accept=".csv" hidden><div id="bout"></div></div></section>
+<section class="page" id="models"><div class="panel"><div class="ph"><h2>Model comparison on the held-out test set</h2></div><div id="mtab"></div></div>
+ <div class="figs" id="figs"></div></section>
+<section class="page" id="about"><div class="panel"><div class="ph"><h2>How it works</h2></div><div class="prose">
+<h3>Data</h3><p>ULB Credit Card Fraud Detection dataset: 284,807 transactions from two days in 2013, of which 492 (0.17%) are fraud.</p>
+<h3>Pipeline</h3><p>Stratified 80/20 split, Time and Amount scaled using training data only, balanced class weights, then Logistic Regression against Random Forest. Models are compared on precision, recall, F1 and PR-AUC, because accuracy hides the imbalance.</p>
+<h3>Limits</h3><p>V1 to V28 are anonymised, so features cannot be interpreted. The model only understands this dataset’s format, and data from another bank needs a retrained model. Results come from a test set with 98 fraud cases.</p>
+<h3>Team</h3><p>Manahil Qaiser, Zainab Aamir and Laiba Imran. Supervisor: Dr. Aamer Nadeem, Capital University of Science and Technology.</p></div></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),T=()=>$('#thr').value/100;
+let S=[],sel=0,filt='all',B=null;
+const lvl=p=>p>=T()?'high':p>=T()/2?'medium':'low';
+const pc=p=>(p*100).toFixed(1)+'%',money=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+async function api(u,o){const r=await fetch(u,o),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||'Request failed');return j}
+function show(id){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===id))}
+$('#nav').onclick=e=>{if(e.target.dataset.p)show(e.target.dataset.p)};
+function list(){return S.filter(s=>filt==='all'||(filt==='flag'&&s.p>=T())||(filt==='fraud'&&s.cls===1))}
+function queue(){const q=$('#queue');q.innerHTML=list().map(s=>`<button class="row ${s.id===sel?'sel':''}" data-id="${s.id}"><span class="dot ${lvl(s.p)}"></span><span>#${s.id} <small style="color:var(--mute)">${money(s.amount)}</small></span><span class="mini"><i style="width:${s.p*100}%"></i></span><span class="num">${pc(s.p)}</span></button>`).join('')||'<div class="err">No transactions match this filter at the current threshold.</div>'}
+function gauge(p){const L=251.3,a=Math.PI*(1-T()),x=90+80*Math.cos(a),y=90-80*Math.sin(a),x2=90+66*Math.cos(a),y2=90-66*Math.sin(a);
+ const col=`var(--${lvl(p)==='high'?'signal':lvl(p)==='medium'?'amber':'ok'})`;
+ return `<svg class="gauge" viewBox="0 0 180 112" role="img" aria-label="Fraud probability ${pc(p)}"><path d="M10 90A80 80 0 0 1 170 90" fill="none" stroke="var(--rule)" stroke-width="14"/><path class="arc" d="M10 90A80 80 0 0 1 170 90" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-p)}"/><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2.5"/><text x="90" y="86" text-anchor="middle" font-family="Source Serif 4,serif" font-weight="600" font-size="26">${pc(p)}</text><text x="90" y="104" text-anchor="middle" font-size="9" fill="var(--mute)" style="fill:var(--mute)">chance of fraud</text></svg>`}
+function caseView(){const s=S.find(x=>x.id===sel);if(!s){$('#case').innerHTML='<p>Select a transaction.</p>';return}
+ const l=lvl(s.p),msg={high:'Flag for analyst review',medium:'Below the threshold, but worth a look',low:'Looks like a normal transaction'}[l];
+ const top=Object.entries(s.f).filter(([k])=>/^V/.test(k)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,6);
+ $('#case').innerHTML=`<div class="top">${gauge(s.p)}<div><p class="verdict ${l}">${msg}</p><p style="color:var(--mute);margin:0">The black mark on the dial is your threshold (${T().toFixed(2)}). A score past it is flagged.</p></div></div>
+ <div class="facts"><div><small>Transaction</small><b>#${s.id}</b></div><div><small>Amount</small><b>${money(s.amount)}</b></div><div><small>Actual label in the dataset</small><b>${s.cls?'Fraud':'Normal'}</b></div></div>
+ <table><thead><tr><th>Features that deviate most from average</th><th class="n">Value</th></tr></thead><tbody>${top.map(([k,v])=>`<tr><td>${k}</td><td class="n">${v.toFixed(3)}</td></tr>`).join('')}</tbody></table>`}
+$('#queue').onclick=e=>{const r=e.target.closest('.row');if(r){sel=+r.dataset.id;queue();caseView()}};
+$('#chips').onclick=e=>{if(e.target.dataset.f){filt=e.target.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===e.target));queue()}};
+$('#thr').oninput=()=>{$('#tv').textContent=T().toFixed(2);queue();caseView();batchView()};
+function batchView(){if(!B)return;const it=B.items,fl=it.filter(x=>x.p>=T()),lab=it[0].cls!==null;let acc='';
+ if(lab){const tp=fl.filter(x=>x.cls).length,fn=it.filter(x=>x.cls&&x.p<T()).length,pr=fl.length?tp/fl.length:0,re=tp+fn?tp/(tp+fn):0;
+  acc=`<div class="kpis" style="border-top:1px solid var(--rule)"><div><small>Precision</small><b>${pr.toFixed(3)}</b></div><div><small>Recall</small><b>${re.toFixed(3)}</b></div><div><small>F1-score</small><b>${(pr+re?2*pr*re/(pr+re):0).toFixed(3)}</b></div><div><small>Missed fraud</small><b>${fn}</b></div></div>`}
+ const top=[...it].sort((a,b)=>b.p-a.p).slice(0,100);
+ $('#bout').innerHTML=`<div class="kpis"><div><small>Scanned</small><b>${B.n.toLocaleString()}</b></div><div><small>Flagged</small><b>${fl.length.toLocaleString()}</b></div><div><small>Flag rate</small><b>${(fl.length/it.length*100).toFixed(2)}%</b></div><div><small>Highest score</small><b>${pc(top[0].p)}</b></div></div>${acc}
+ <table><thead><tr><th>Row</th><th class="n">Amount</th><th class="n">Probability</th><th>Status</th>${lab?'<th>Actual</th>':''}</tr></thead><tbody>${top.map(x=>`<tr><td>${x.i+1}</td><td class="n">${money(x.amount)}</td><td class="n">${pc(x.p)}</td><td>${x.p>=T()?'Flagged':'Clear'}</td>${lab?`<td>${x.cls?'Fraud':'Normal'}</td>`:''}</tr>`).join('')}</tbody></table>`;
+ $('#dl').hidden=false;$('#pdf').hidden=false}
+async function upload(f){if(!f)return;$('#bout').innerHTML='<div class="err">Scoring…</div>';
+ try{B=await api('/api/batch',{method:'POST',headers:{'Content-Type':'text/plain'},body:await f.text()});batchView()}catch(e){B=null;$('#dl').hidden=true;$('#pdf').hidden=true;$('#bout').innerHTML=`<div class="err"><b>Could not screen this file.</b><br>${e.message}</div>`}}
+const dz=$('#drop');dz.onclick=()=>$('#file').click();dz.onkeydown=e=>{if(e.key==='Enter')$('#file').click()};
+$('#file').onchange=e=>upload(e.target.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');upload(e.dataTransfer.files[0])};
+$('#dl').onclick=()=>{const r=['row,amount,time,fraud_probability',...B.items.filter(x=>x.p>=T()).map(x=>[x.i+1,x.amount,x.time,x.p.toFixed(5)].join(','))];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.join('\n')],{type:'text/csv'}));a.download='flagged_transactions.csv';a.click()};
+(async()=>{try{S=await api('/api/samples');sel=(S.find(x=>x.cls===1)||S[0]).id;queue();caseView()}catch(e){$('#case').innerHTML=`<div class="err">${e.message}</div>`}
+ try{const m=await api('/api/metrics');if(m.length){const k=Object.keys(m[0]);$('#mtab').innerHTML=`<table><thead><tr>${k.map((c,i)=>`<th class="${i?'n':''}">${c}</th>`).join('')}</tr></thead><tbody>${m.map(r=>`<tr>${k.map((c,i)=>`<td class="${i?'n':''}">${r[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>`}else $('#mtab').innerHTML='<div class="err">Add model_comparison.csv next to main.py to show results here.</div>'}catch(e){}
+ $('#figs').innerHTML=[['confusion_matrices','Confusion matrices'],['pr_curves','Precision-recall curves'],['feature_importance','Top features'],['class_distribution','Class distribution']].map(([f,c])=>`<figure style="margin:0"><img src="/assets/${f}.png" alt="${c}" onerror="this.parentNode.remove()"><figcaption style="color:var(--mute);font-size:13px;margin-top:6px">${c}</figcaption></figure>`).join('')})();
+
+fetch('/api/me').then(r=>{if(!r.ok)location='/';return r.json()}).then(m=>{$('#who').textContent=m.user+' ('+m.role+')';if(m.role==='admin')$('#navm').hidden=false});
+$('#out').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location='/'};
+$('#pdf').onclick=()=>{if(!B)return;const it=B.items,fl=it.filter(x=>x.p>=T()).sort((a,b)=>b.p-a.p),lab=it[0].cls!==null;
+ const w=window.open('','_blank');w.document.write(`<title>FraudShield report</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:40px;color:#101B30}h1{font:600 26px Georgia,serif;margin:0}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{border-bottom:1px solid #ccd;padding:6px 8px;text-align:left}td.n,th.n{text-align:right}.k{display:flex;gap:32px;margin:18px 0}.k b{display:block;font:600 24px Georgia,serif}</style>
+ <h1>FraudShield screening report</h1><p>Generated ${new Date().toLocaleString()} | Threshold ${T().toFixed(2)} | Model: ${document.title.split(':')[0]}</p>
+ <div class="k"><div><b>${B.n.toLocaleString()}</b>transactions scanned</div><div><b>${fl.length.toLocaleString()}</b>flagged for review</div><div><b>${(fl.length/B.n*100).toFixed(2)}%</b>flag rate</div></div>
+ <h3>Top flagged transactions (up to 50)</h3><table><tr><th>Row</th><th class="n">Amount</th><th class="n">Fraud probability</th>${lab?'<th>Actual label</th>':''}</tr>${fl.slice(0,50).map(x=>`<tr><td>${x.i+1}</td><td class="n">${money(x.amount)}</td><td class="n">${pc(x.p)}</td>${lab?`<td>${x.cls?'Fraud':'Normal'}</td>`:''}</tr>`).join('')}</table>
+ <p style="color:#5B6678;margin-top:24px">Scores are model estimates for analyst review, not final decisions.</p>`);w.document.close();w.focus();setTimeout(()=>w.print(),300)};
+</script>
+</body>
+</html>

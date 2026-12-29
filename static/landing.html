@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FraudShield: catch card fraud without blocking good customers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F5F8;--card:#fff;--ink:#101B30;--mute:#5B6678;--rule:#D6DCE5;--signal:#C2321F;--amber:#B7791F;--ok:#1F7A5C;--sans:"IBM Plex Sans",system-ui,sans-serif;--serif:"Source Serif 4",Georgia,serif}
+@media(prefers-color-scheme:dark){:root{--paper:#0E1524;--card:#16203A;--ink:#E7ECF5;--mute:#9AA6BC;--rule:#2A3654;--signal:#F0715F;--amber:#E3B04B;--ok:#4FC39A}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+nav{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{font:600 24px var(--serif)}
+button{font:500 15px var(--sans);cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.btn{background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:10px 20px}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--rule)}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;padding:56px 0 72px}
+h1{font:600 clamp(34px,5vw,54px)/1.1 var(--serif);margin:0 0 18px;letter-spacing:-.5px}
+.lead{font-size:18px;color:var(--mute);max-width:46ch;margin:0 0 28px}
+.demo{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:22px}
+.demo h2{font:600 18px var(--serif);margin:0 0 4px}.demo p.s{margin:0 0 14px;color:var(--mute);font-size:14px}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.pick{background:none;border:1px solid var(--rule);border-radius:4px;padding:8px;color:var(--ink);font-size:13.5px;text-align:left}
+.pick.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gauge{width:100%;max-width:300px;display:block;margin:0 auto}.gauge text{fill:var(--ink)}
+.verdict{text-align:center;font:600 20px var(--serif);margin:2px 0 14px}.verdict.high{color:var(--signal)}.verdict.medium{color:var(--amber)}.verdict.low{color:var(--ok)}
+.tr{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--mute)}.tr input{flex:1;accent-color:var(--signal)}
+.reveal{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--mute)}
+section.band{border-top:1px solid var(--rule);padding:64px 0}
+h2.t{font:600 30px/1.2 var(--serif);margin:0 0 28px;max-width:24ch}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.steps h3{font:600 19px var(--serif);margin:0 0 6px}.steps p{margin:0;color:var(--mute)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.nums div{background:var(--card);padding:20px}.nums b{display:block;font:600 34px var(--serif)}.nums small{color:var(--mute)}
+.note{color:var(--mute);max-width:62ch;margin-top:18px}
+footer{border-top:1px solid var(--rule);padding:28px 0 48px;color:var(--mute);font-size:14px}
+dialog{border:1px solid var(--rule);border-radius:8px;padding:28px;width:min(380px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(8,12,22,.6)}dialog h2{font:600 22px var(--serif);margin:0 0 16px}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+input.f{width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink);font:15px var(--sans)}
+.err{color:var(--signal);font-size:14px;min-height:20px;margin:10px 0 0}.hint{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:860px){.hero,.steps{grid-template-columns:1fr}.nums{grid-template-columns:1fr 1fr}.hero{gap:32px;padding-top:24px}.wrap{padding:0 18px}}
+@media(prefers-reduced-motion:no-preference){.arc{transition:stroke-dashoffset .5s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><div class="brand">FraudShield</div><button class="btn ghost" id="open">Sign in</button></nav>
+<div class="hero">
+ <div>
+  <h1>Catch card fraud without blocking good customers.</h1>
+  <p class="lead">FraudShield scores every card transaction for fraud risk, so analysts review the few that matter instead of thousands that don’t.</p>
+  <button class="btn" id="open2">Sign in to the console</button>
+ </div>
+ <div class="demo" aria-live="polite">
+  <h2>Try it on real transactions</h2>
+  <p class="s">These transactions were never seen during training. Pick one and see how the model scores it.</p>
+  <div class="picks" id="picks"></div>
+  <div id="dial"></div>
+  <div class="tr"><label for="t" style="margin:0">Threshold</label><input type="range" id="t" min="5" max="95" step="5" value="50"><b id="tv">0.50</b></div>
+  <div class="reveal" id="rev"></div>
+ </div>
+</div>
+</div>
+<section class="band"><div class="wrap">
+ <h2 class="t">From a raw transaction to a decision in three steps</h2>
+ <div class="steps">
+  <div><h3>Score</h3><p>A Random Forest trained on 284,807 labelled transactions returns a fraud probability for each new one.</p></div>
+  <div><h3>Flag</h3><p>Anything above your threshold is flagged. Analysts raise or lower it to trade missed fraud against false alarms.</p></div>
+  <div><h3>Report</h3><p>Upload a file of transactions, review the flagged ones and export the results as CSV or a printable PDF.</p></div>
+ </div>
+</div></section>
+<section class="band"><div class="wrap">
+ <h2 class="t">Measured results, stated plainly</h2>
+ <div class="nums" id="nums"></div>
+ <p class="note">Measured on a held-out test set of 56,962 transactions containing 98 fraud cases. With so few fraud cases, small differences between models should be read with care.</p>
+</div></section>
+<section class="band"><div class="wrap">
+ <h2 class="t">What it does not do</h2>
+ <p class="note" style="margin-top:0">The model understands only the format of the ULB credit card dataset, whose features are anonymised. Data from another bank would need a retrained model. The data covers two days in 2013 from European cardholders.</p>
+</div></section>
+<footer><div class="wrap">Built by Manahil Qaiser, Zainab Aamir and Laiba Imran for Artificial Intelligence (SE4831), Capital University of Science and Technology. Supervisor: Dr. Aamer Nadeem.</div></footer>
+
+<dialog id="dlg"><form method="dialog" id="frm"><h2>Sign in</h2>
+<label for="u">Username</label><input class="f" id="u" autocomplete="username" required>
+<label for="p">Password</label><input class="f" id="p" type="password" autocomplete="current-password" required>
+<div class="err" id="err" role="alert"></div>
+<div style="display:flex;gap:10px;margin-top:8px"><button class="btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="x">Cancel</button></div>
+<p class="hint">Demo accounts: analyst / analyst123 and admin / admin123.</p></form></dialog>
+
+<script>
+const $=s=>document.querySelector(s),pc=p=>(p*100).toFixed(1)+'%',T=()=>$('#t').value/100;
+let D=[],cur=0;
+const lvl=p=>p>=T()?'high':p>=T()/2?'medium':'low';
+function dial(p){const L=251.3,a=Math.PI*(1-T()),x=90+80*Math.cos(a),y=90-80*Math.sin(a),x2=90+66*Math.cos(a),y2=90-66*Math.sin(a);
+ const c=`var(--${lvl(p)==='high'?'signal':lvl(p)==='medium'?'amber':'ok'})`,m={high:'Flag for review',medium:'Borderline',low:'Looks normal'}[lvl(p)];
+ return `<svg class="gauge" viewBox="0 0 180 106" role="img" aria-label="Fraud probability ${pc(p)}"><path d="M10 90A80 80 0 0 1 170 90" fill="none" stroke="var(--rule)" stroke-width="14"/><path class="arc" d="M10 90A80 80 0 0 1 170 90" fill="none" stroke="${c}" stroke-width="14" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-p)}"/><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2.5"/><text x="90" y="88" text-anchor="middle" font-family="Source Serif 4,serif" font-weight="600" font-size="26">${pc(p)}</text></svg><div class="verdict ${lvl(p)}">${m}</div>`}
+function draw(){const d=D[cur];if(!d)return;$('#dial').innerHTML=dial(d.p);$('#tv').textContent=T().toFixed(2);
+ $('#rev').innerHTML=`Amount ${d.amount.toFixed(2)}. In the dataset this transaction is labelled <b style="color:var(--ink)">${d.cls?'fraud':'normal'}</b>.`;
+ document.querySelectorAll('.pick').forEach((b,i)=>b.classList.toggle('on',i===cur))}
+$('#t').oninput=draw;$('#picks').onclick=e=>{const b=e.target.closest('.pick');if(b){cur=+b.dataset.i;draw()}};
+fetch('/api/public/demo').then(r=>r.json()).then(r=>{D=r;$('#picks').innerHTML=D.map((d,i)=>`<button class="pick" data-i="${i}">Purchase ${i+1}<br><small>${d.amount.toFixed(2)}</small></button>`).join('');cur=0;draw()}).catch(()=>{$('#dial').textContent='Demo unavailable.'});
+fetch('/api/public/stats').then(r=>r.json()).then(s=>{if(!s.Precision)return;
+ $('#nums').innerHTML=[['Precision',s.Precision,'of flags are real fraud'],['Recall',s.Recall,'of fraud caught'],['F1-score',s['F1-score'],'balance of the two'],['PR-AUC',s['PR-AUC'],'across all thresholds']].map(([a,b,c])=>`<div><b>${b}</b><small>${a}: ${c}</small></div>`).join('')});
+const dlg=$('#dlg');['#open','#open2'].forEach(s=>$(s).onclick=()=>{$('#err').textContent='';dlg.showModal();$('#u').focus()});$('#x').onclick=()=>dlg.close();
+$('#frm').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#u').value,password:$('#p').value})});
+ if(r.ok)location='/app';else $('#err').textContent=(await r.json().catch(()=>({}))).detail||'Sign in failed.'};
+</script>
+</body>
+</html>
