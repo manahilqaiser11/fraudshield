@@ -1,5 +1,5 @@
-fastapi
-uvicorn
+streamlit>=1.50
 pandas
 joblib
 scikit-learn==1.6.1
+openpyxl
